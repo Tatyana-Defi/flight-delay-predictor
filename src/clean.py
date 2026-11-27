@@ -5,7 +5,9 @@ Output: data/processed/dfw_clean.csv
 """
 from pathlib import Path
 
+import zipfile
 import pandas as pd
+
 
 RAW = Path("data/raw")
 OUT = Path("data/processed/dfw_clean.csv")
@@ -37,7 +39,7 @@ def bank(hour: int) -> str:
 
 
 def load_month(path: Path) -> pd.DataFrame:
-    df = pd.read_csv(path, compression="zip",
+    df = pd.read_csv(path, compression="infer",
                      usecols=lambda c: canon(c) is not None, low_memory=False)
     df.columns = [canon(c) for c in df.columns]
     df = df.loc[:, ~df.columns.duplicated()]
@@ -47,12 +49,16 @@ def load_month(path: Path) -> pd.DataFrame:
 
 
 def main() -> None:
-    zips = sorted(RAW.glob("*.zip"))
+    zips = sorted(list(RAW.glob("*.zip")) + list(RAW.glob("*.csv")))
     if not zips:
         raise SystemExit("No zips in data/raw - run src.download first.")
     frames = []
     for z in zips:
-        d = load_month(z)
+        try:
+            d = load_month(z)
+        except zipfile.BadZipFile:
+            print(f"SKIPPING {z.name}: corrupt zip - delete it and re-download")
+            continue
         print(f"{z.name}: {len(d):,} DFW departures")
         frames.append(d)
     df = pd.concat(frames, ignore_index=True)

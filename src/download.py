@@ -7,6 +7,7 @@ Usage:
 import argparse
 import time
 import urllib.request
+import zipfile
 from pathlib import Path
 
 URL = ("https://transtats.bts.gov/PREZIP/"
@@ -34,8 +35,10 @@ def fetch(year: int, month: int) -> None:
     with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
         while chunk := r.read(1 << 20):
             f.write(chunk)
-    tmp.rename(dest)
-    print(f"saved  {dest.name} ({dest.stat().st_size / 1e6:.0f} MB)")
+    if not zipfile.is_zipfile(tmp) or zipfile.ZipFile(tmp).testzip() is not None:
+        tmp.unlink()
+        raise RuntimeError("download was not a valid zip (truncated or error page)")
+        tmp.rename(dest)
 
 
 if __name__ == "__main__":
