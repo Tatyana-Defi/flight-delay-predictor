@@ -1,0 +1,7 @@
+data/raw/*
+data/processed/*
+models/*.joblib
+!**/.gitkeep
+__pycache__/
+.ipynb_checkpoints/
+.venv/
